@@ -1,164 +1,125 @@
-# ABS — Agent Benchmark Suite
+# Agent Benchmark Suite (ABS)
 
-**Stage 1 of 4** in a progressive benchmark methodology for evaluating local LLMs on agentic tasks.
+**We benchmarked 19 local LLMs on real agent tasks. Here's what we found.**
 
-> **`ABS`** → `LOP` → `FORGE` → `REAL`
+Public benchmarks measure academic capabilities. ABS measures what on-premise agents actually do: call tools correctly, retain context across turns, chain operations, and remain consistent — all running 100% locally via Ollama.
+
+> **Stage 1 of 4** in a progressive certification funnel: `ABS` → `LOP` → `FORGE` → `REAL`
 
 ---
 
-## What is ABS?
+## Key Findings
 
-Public benchmarks (MMLU, HumanEval) measure academic capabilities. ABS measures what on-premise agents actually do: call tools correctly, retain context across turns, chain multiple operations, maintain consistency across repeated runs — all running 100% locally via Ollama.
+19 models entered. Here are the top results across the full suite (Q + T + C + L + M series, scale 0–4):
 
-The central premise, empirically validated across 4 stages and 19 models:
+| Rank | Model | Overall | TOOL | tok/s | VRAM |
+|------|-------|:-------:|:----:|------:|-----:|
+| 1 | qwen3.5:9b | **3.60** | 4.00 | 44.7 | 6.6 GB |
+| 2 | granite4.1:8b | 3.49 | 4.00 | 57.5 | 5.7 GB |
+| 3 | gemma4:e4b (q8) | 3.46 | 4.00 | 51.3 | 11 GB |
+| 4 | gemma4:26b | 3.42 | 4.00 | 68.2 | 17 GB |
+| 5 | gemma4:e4b (q4) | 3.34 | 4.00 | 69.0 | 9.6 GB |
+| 6 | qwen3.6:35b-a3b | 3.34 | 4.00 | 22.3 | 28 GB |
+| 7 | granite4.1:30b | 3.31 | 4.00 | ~18 | 17 GB |
 
-> **20% is the model, 80% is the runtime.** A well-configured 9B model outperforms a poorly-configured 30B on the tasks that matter.
+**What the data shows:**
 
-ABS is the entry filter. Models that pass ABS advance to LOP (local-only pressure), then FORGE (real-world chained tasks), then REAL (browser automation + functional code verification).
+- **Family predicts, scale delivers.** Within a good family (Qwen3.5, Gemma4), larger models score better. Across families, architectural quality dominates model size.
+- **Tool selection accuracy saturates early.** Every model above 7B scores 4.0/4.0 on the T-series. The real discriminator is consistency across runs, not peak performance.
+- **The biggest model does not win.** qwen3.6:35b-a3b (28 GB VRAM) scores the same as gemma4:e4b (9.6 GB). The score difference comes entirely from profile compatibility in the M-series.
+- **Think mode helps on Q-series, hurts latency, is neutral on T-series.** Enabling `--think` improves reasoning scenarios by ~0.3 points but adds 30–60% latency.
+- **Consistency (STAB) is the hidden discriminator.** A model that scores 3.5 on one run but varies ±1.5 across five runs is not production-viable.
+
+Detailed reports (in Portuguese) are in `reports/`.
 
 ---
 
 ## The Certification Funnel
 
-ABS is not a ranking benchmark. It is the **first gate** of a progressive certification funnel.
+ABS is a gate, not a ranking. Models that fail here don't advance.
 
-19 models entered. Each stage is an elimination filter — not a comparison, but a capability gate. Models that can't meet the bar don't advance.
-
-| Stage | Gate question | What it proves | Filter |
-|-------|--------------|----------------|--------|
-| **ABS** ← *you are here* | Can it call tools at all? | Tool mechanics, parameter accuracy, structured output | 19 entered |
-| **LOP** | Does it hold under real pressure? | Consistency under operational load, no external APIs | — |
-| **FORGE** | Can it function as an agent? | Multi-turn chaining, autonomous planning, deliverable output | 7 entered |
-| **REAL** | Does it work in production? | Real browser, tests that pass, enterprise-grade tasks | 4 proven |
-| **agent-FORGE** | *Deploy* | Production runtime for models that survived the full funnel | — |
-
-The model that survives all 4 stages is not just "good at benchmarks" — it is **proven capable of the actual job**. agent-FORGE is where those models go to work.
+| Stage | Gate question | Filter |
+|-------|--------------|--------|
+| **ABS** (this repo) | Can it call tools at all? | 19 models entered |
+| **LOP** | Does it hold under operational load? | — |
+| **FORGE** | Can it function as an autonomous agent? | 7 advanced |
+| **REAL** | Does it work in production? | 4 proven |
 
 ---
 
 ## Benchmark Series
 
-| Series | Focus | Scenarios | Dimensions |
-|--------|-------|-----------|-----------|
-| **Q** | Response quality (no tools) | Q1–Q4 | QUAL, LAT |
-| **T** | Single tool use | T1–T6 | TOOL, LAT |
-| **C** | Tool chaining | C1–C5 | TOOL, CHAIN, LAT |
-| **L** | Long context retention | L1–L3 | CTX, QUAL |
-| **M** | Multi-agent profile comparison | M1–M2 | QUAL, TOOL, LAT |
+| Series | Focus | Scenarios |
+|--------|-------|-----------|
+| **Q** | Response quality without tools | Q1–Q4 |
+| **T** | Single-tool selection and parameter accuracy | T1–T6 |
+| **C** | Tool chaining across multiple steps | C1–C5 |
+| **L** | Long-context retention (7–10 turns) | L1–L3 |
+| **M** | Multi-agent profile comparison | M1-A, M1-H, M2-A, M2-H |
+| **F** | Framework tasks through real agents (Aurelia/Hermes) | F1–F7 |
 
-### Scoring Dimensions
+### Scoring dimensions
 
 | Code | What it measures | Scale |
 |------|-----------------|-------|
 | **QUAL** | Semantic quality of the response | 0–4 |
 | **TOOL** | Tool selection and parameter accuracy | 0–4 |
-| **LAT** | Total latency (lower = better) | 0–4 |
+| **LAT** | Latency score (lower latency = higher score) | 0–4 |
 | **CTX** | Context retention across long conversations | 0–4 |
-
-Scale 0–4 is consistent with LOP (S1–S4) for longitudinal comparison.
 
 ---
 
-## Installation
-
-**Requirements:** Python 3.11+, [uv](https://github.com/astral-sh/uv), Ollama running at `localhost:11434`.
+## Quick Start
 
 ```bash
 git clone https://github.com/your-github-org/agent-benchmark-suite
 cd agent-benchmark-suite
-uv venv .venv
-uv pip install -e ".[dev]"
-```
+./setup.sh
 
----
-
-## Usage
-
-```bash
-# Run all scenarios
-.venv/bin/python run.py
-
-# Filter by series
-.venv/bin/python run.py --series T C
-
-# Specific scenarios
-.venv/bin/python run.py --scenario Q1 T3 C2
-
-# Select model
+# Run all series against a model
 .venv/bin/python run.py --model qwen3.5:9b
 
-# With thinking enabled
-.venv/bin/python run.py --model gemma4:26b-a4b-it-q4_K_M --think
+# Run a specific series
+.venv/bin/python run.py --model qwen3.5:9b --series T C
 
-# Runs per scenario (default: 3)
-.venv/bin/python run.py --runs 5
+# Run specific scenarios
+.venv/bin/python run.py --model gemma4:26b-a4b-it-q4_K_M --scenario Q1 T3 C2
 
-# Summary of existing results
+# Enable thinking mode
+.venv/bin/python run.py --model qwen3.5:9b --think
+
+# Show summary of existing results
 .venv/bin/python run.py --report
 
 # Compare two models
-.venv/bin/python compare.py \
-  --models qwen3.5:9b gemma4:26b-a4b-it-q4_K_M
+.venv/bin/python compare.py --models qwen3.5:9b gemma4:26b-a4b-it-q4_K_M
 ```
 
----
-
-## Scenarios
-
-### Q — Quality (no tools)
-
-| ID | Name | What it tests |
-|----|------|---------------|
-| Q1 | Technical reasoning — LLM hardware | Reasoning about VRAM trade-offs and model selection |
-| Q2 | JSON format compliance | Valid, complete JSON output without explicit format instruction |
-| Q3 | Context retention — 4 turns | Recalls a numeric value mentioned in turn 1 |
-| Q4 | Error log diagnosis | Identifies cause and fix from a CUDA error log |
-
-### T — Tools (single tool)
-
-| ID | Name | Expected tool |
-|----|------|---------------|
-| T1 | Selection — URL analysis | `analyze_url` |
-| T2 | Selection — YouTube transcript | `youtube_transcript` |
-| T3 | Selection — health check | `health_check` |
-| T4 | Parameter accuracy — URL with query string | `analyze_url` (full URL preserved) |
-| T5 | Selection — cron scheduling | `cron_create` with correct schedule |
-| T6 | Discrimination — YouTube URL vs generic URL | `youtube_transcript` (not `analyze_url`) |
-
-### C — Chain (multiple tools / turns)
-
-| ID | Name | Complexity |
-|----|------|------------|
-| C1 | URL analysis → structured summary | 1 tool, result interpretation |
-| C2 | Health check → diagnosis → recommendation | 1 tool, causal reasoning |
-| C3 | 2 URL analyses → comparison | Same tool, 2 calls |
-| C4 | Shell exec → interpretation | 1 tool, stdout parsing |
-| C5 | Loop detection | 1 tool, verifies model doesn't enter infinite loop |
-
-### L — Long context
-
-| ID | Name | Turns |
-|----|------|-------|
-| L1 | Info in turn 1, question in turn 7 | 7 |
-| L2 | Accumulated arithmetic consistency | 8 |
-| L3 | Output quality after long conversation | 10 |
-
-### M — Multi-agent profile comparison
-
-Same scenario executed with two different agent profiles (different tool sets). Measures whether tool availability affects response quality and whether the model respects its tool constraints.
-
-| ID | Scenario | Profile |
-|----|---------|---------|
-| M1-A | URL analysis + bullet summary | Profile A (web tools) |
-| M1-H | Same scenario | Profile B (ops tools) |
-| M2-A | Slowness diagnosis | Profile A |
-| M2-H | Same scenario | Profile B |
+**Prerequisites:** Python 3.11+, [uv](https://github.com/astral-sh/uv), Ollama running at `localhost:11434`.
 
 ---
 
-## Output Format
+## Running on Your Own Hardware
 
-Results written to `results/run_<ID>_<model>.jsonl`, one JSON object per run:
+ABS uses Ollama directly. No cloud dependencies. Any machine with Ollama installed can run it.
+
+```bash
+# Confirm Ollama is running
+curl http://localhost:11434/api/tags
+
+# Pull a model, then benchmark it
+ollama pull qwen3.5:9b
+.venv/bin/python run.py --model qwen3.5:9b --runs 3
+
+# For models that fit in less than 8 GB VRAM
+.venv/bin/python run.py --model granite4.1:8b --runs 3
+
+# For framework providers (requires Aurelia or Hermes running locally)
+.venv/bin/python run.py --provider aurelia --series F Q L
+.venv/bin/python run.py --provider hermes  --series F Q L
+```
+
+Results are written to `results/run_<SCENARIO>_<MODEL>.jsonl`.
 
 ```json
 {
@@ -167,29 +128,28 @@ Results written to `results/run_<ID>_<model>.jsonl`, one JSON object per run:
   "run_idx": 0,
   "model": "qwen3.5:9b",
   "think": false,
-  "timestamp": "2026-05-18T14:00:00Z",
-  "final_output": "...",
-  "tool_calls": [...],
-  "tool_calls_count": 1,
-  "loop_exhausted": false,
-  "iterations": 2,
   "latency_ms": 1842,
   "tok_per_s": 68.4,
+  "tool_calls_count": 1,
+  "loop_exhausted": false,
   "scores": {"TOOL": 4, "LAT": 4}
 }
 ```
 
-Benchmark reports are saved as `results/BENCHMARK_RESULTS_<version>.md`.
-
 ---
 
-## Tests
+## Reference Hardware
 
-```bash
-.venv/bin/python -m pytest tests/ -v
-```
+All published results were produced on the same machine:
 
-12 unit tests covering scorer functions (keyword_match, json_schema, tool_call, latency).
+| Component | Spec |
+|-----------|------|
+| CPU | Intel Xeon E5-2696 v3 (18c / 36t) |
+| RAM | 128 GB DDR4 ECC |
+| GPU | 2x RTX 3060 12 GB (24 GB total VRAM) |
+| Inference | Ollama — 100% local, no cloud |
+
+A budget machine with a single RTX 3060 (12 GB) runs every model up to ~10B parameters at identical inference speed. The second GPU matters only for 17B+ models.
 
 ---
 
@@ -198,54 +158,63 @@ Benchmark reports are saved as `results/BENCHMARK_RESULTS_<version>.md`.
 ```
 agent-benchmark-suite/
 ├── abs/
-│   ├── config.py              # RunConfig, ProviderConfig
+│   ├── config.py              # RunConfig, ProviderConfig dataclasses
 │   ├── scenario.py            # Scenario, Turn, ToolDef, ScoreSpec
-│   ├── runner.py              # BenchmarkRunner with tool call loop
-│   ├── scorer.py              # Scoring functions by method
-│   ├── reporter.py            # Summary table (rich)
-│   ├── providers/
-│   │   ├── base.py            # Provider protocol
-│   │   ├── ollama.py          # Ollama provider (OpenAI-compatible, mock tools)
-│   │   └── ...                # Additional agent framework providers
-│   └── framework_runner.py    # FrameworkRunner (real tools, no mocks)
+│   ├── runner.py              # BenchmarkRunner — tool call loop with mock injection
+│   ├── scorer.py              # Scoring functions (keyword_match, json_schema, tool_call, latency)
+│   ├── reporter.py            # Results summary (rich table)
+│   ├── framework_runner.py    # FrameworkRunner — real tools via Aurelia/Hermes
+│   └── providers/
+│       ├── base.py            # Provider protocol
+│       ├── ollama.py          # Ollama OpenAI-compatible provider
+│       ├── aurelia_provider.py
+│       ├── hermes_provider.py
+│       └── llama_server.py
 ├── scenarios/
-│   ├── tools.py               # ToolDef collections per agent profile
+│   ├── tools.py               # ToolDef sets per agent profile
 │   ├── q_series.py            # Q1–Q4
 │   ├── t_series.py            # T1–T6
 │   ├── c_series.py            # C1–C5
 │   ├── l_series.py            # L1–L3
 │   ├── m_series.py            # M1-A, M1-H, M2-A, M2-H
-│   └── f_series.py            # F-series (framework-specific tasks)
+│   └── f_series.py            # F1–F7 (real framework tasks)
 ├── run.py                     # Main CLI
-├── compare.py                 # Model comparison
-├── results/
-│   ├── run_<ID>_<model>.jsonl          # Raw data per scenario/model
-│   └── BENCHMARK_RESULTS_<version>.md  # Analysis reports
+├── compare.py                 # Side-by-side model comparison
+├── overnight.sh               # Batch runner with retry and resume
+├── results/                   # JSONL results per scenario/model
+├── reports/                   # Analysis reports (in Portuguese)
 └── tests/
-    └── test_scorer.py
+    └── test_scorer.py         # 12 unit tests for scorer functions
 ```
 
 ---
 
-## Key Findings
+## Using with Claude Code
 
-After running 19 models through ABS and the subsequent stages:
+This project includes a `CLAUDE.md` that gives Claude Code full context on architecture, commands, and how to add new scenarios.
 
-- **Family predicts, scale delivers.** Within a good model family (Qwen3.5, Gemma4), larger models perform better. Across families, architectural quality dominates scale.
-- **Tool selection accuracy (TOOL) correlates strongly with FORGE/REAL performance.** Models that struggle with T-series scenarios don't recover at higher stages.
-- **Consistency (STAB) is the hidden discriminator.** A model that scores 3.5 on a single run but varies ±1.5 across 5 runs is not production-viable.
-- **Thinking mode helps some models on Q-series, hurts latency, neutral on T-series.**
-
----
-
-## Related
-
-- **[LOP](https://github.com/your-github-org/llms-on-prem)** — Stage 2: local-only pressure (S1–S4)
-- **[FORGE](https://github.com/your-github-org/agent-forge)** — Stage 3: real-world chained tasks
-- **[REAL](https://github.com/your-github-org/real-bench)** — Stage 4: browser automation + functional code
-- **[agent-FORGE](https://github.com/your-github-org/agent-forge)** — the framework that emerged from this research
-
+```bash
+claude    # Claude Code reads CLAUDE.md automatically
+```
 
 ---
 
-*Hardware: your-server — Xeon E5-2696v3 · 128 GB ECC · 2× RTX 3060 12 GB. All inference local, no cloud.*
+## Reports
+
+Detailed analysis reports are in `reports/` (written in Portuguese). They cover:
+
+- Full model rankings with per-series breakdowns
+- Framework comparison: Aurelia vs Hermes
+- Family analysis: Qwen3.5, Gemma4, Granite4.1
+- Thinking mode experiment results
+- Hardware cost/benefit analysis (budget build vs full server)
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) — especially the sections on adding new scenarios and new model providers.
